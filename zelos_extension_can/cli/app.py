@@ -14,6 +14,7 @@ from typing import Any
 
 import can.exceptions
 import zelos_sdk
+from zelos_can import gs_usb
 from zelos_can.bus import BUS_DEFAULTS, BusConfigError, prepare_bus_config
 from zelos_can.codec import CanCodec
 from zelos_can.naming import DEFAULT_PREFIX, LOG_SOURCE_NAME, name_error, trace_layout
@@ -21,7 +22,7 @@ from zelos_can.ssh_socketcan import SshPermanentError
 from zelos_sdk.extensions import ConfigValidationError, load_config
 from zelos_sdk.hooks.logging import TraceLoggingHandler
 
-from .. import ACTION_PREFIX, INTERFACES, gs_usb
+from .. import ACTION_PREFIX, INTERFACES
 from .. import actions as can_actions
 from .utils import setup_shutdown_handler
 
@@ -60,6 +61,13 @@ def _j1939_node(advanced: dict) -> str | dict | None:
         raise ValueError("set J1939 Node, or J1939 NAME and J1939 Address, not both")
     return {"name": name, "address": address}
 
+
+MISSING_GS_USB_EXTRA = (
+    "gs_usb (USB) needs this extension's gs_usb extra (gs-usb, libusb-package), "
+    "which is not installed. Stop the extension, then add it with Change what's installed… "
+    "on the extension's page, or run: "
+    "zelos extensions reinstall zeloscloud.zelos-extension-can --extras gs_usb"
+)
 
 #: The bus `--demo` adds to the configured ones.
 DEMO_BUS = {"name": "demo", "interface": "Demo"}
@@ -142,13 +150,9 @@ def _create_codecs(
     prepared_configs = []
     for bus in buses:
         bus = {**bus, "interface": INTERFACES[bus["interface"]]}
-        if bus["interface"] == gs_usb.INTERFACE:
-            gs_usb.require_extra()
-            bus = gs_usb.bus_config(bus)
+        if bus["interface"] == gs_usb.INTERFACE and not gs_usb.extra_installed():
+            raise gs_usb.GsUsbConfigError(MISSING_GS_USB_EXTRA)
         prepared_configs.append(_prepare_bus_config(bus, demo_dbc_path, advanced))
-    # Also covers gs_usb through "Other (python-can)".
-    if any(p["interface"] == gs_usb.INTERFACE for p in prepared_configs):
-        gs_usb.prime_libusb()
     for prepared in prepared_configs:
         for key in EXTENSION_BUS_KEYS:
             prepared.setdefault(key, advanced[key])
@@ -168,6 +172,10 @@ def _create_codecs(
             channel = prepared_config.get("channel", f"bus{i}")
             if prepared_config.get("interface") == "zelos-ssh-socketcan":
                 channel = channel.rpartition(":")[2]
+            elif prepared_config.get("interface") == "zelos-gvret":
+                # One port carries several buses: name each after its port's last part and bus.
+                port = str(channel).rstrip("/").rpartition("/")[2]
+                channel = f"{port}_bus{prepared_config.get('device_bus') or 0}"
             bus_name = zelos_sdk.sanitize_name(channel, kind="source")
 
         if bus_name in seen_names:

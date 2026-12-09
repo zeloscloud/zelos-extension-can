@@ -63,12 +63,7 @@ def test_schema_interface_branches_match_zelos_can():
     # Except the Demo branch's canopen_node, which this extension adds.
     owned = [b["properties"].pop("canopen_node", None) for b in branches["oneOf"]]
     assert sum(o is not None for o in owned) == 1
-    # And the gs_usb branch, which this extension owns.
-    gs_usb = [
-        b for b in branches["oneOf"] if b["properties"]["interface"]["enum"] == ["gs_usb (USB)"]
-    ]
-    assert len(gs_usb) == 1
-    assert [b for b in branches["oneOf"] if b not in gs_usb] == fragment
+    assert branches["oneOf"] == fragment
 
 
 def test_schema_is_valid_and_carries_the_per_bus_block():
@@ -306,6 +301,14 @@ def test_create_codecs_names_an_ssh_bus_after_its_remote_channel():
     with patch("zelos_sdk.TraceSource"):
         pairs = _create_codecs(config, TEST_DBC, resolve_advanced({}))
     assert [name for _, name in pairs] == ["can0", "vcan_1"]
+
+
+def test_create_codecs_names_gvret_buses_after_their_port_and_device_bus():
+    bus = {"interface": "GVRET", "channel": "/dev/ttyACM0"}
+    config = {"buses": [bus, {**bus, "device_bus": 1}]}
+    with patch("zelos_sdk.TraceSource"):
+        pairs = _create_codecs(config, TEST_DBC, resolve_advanced({}))
+    assert [name for _, name in pairs] == ["ttyACM0_bus0", "ttyACM0_bus1"]
 
 
 def test_advanced_j1939_and_canopen_reach_each_bus_and_a_bus_value_wins():

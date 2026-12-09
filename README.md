@@ -94,6 +94,8 @@ before the extension has ever started.
   | RP1210 | `zelos-rp1210` | The diagnostic adapters of heavy-duty vehicles, through their vendor's RP1210 driver; Windows, classic CAN; see [Use an RP1210 adapter](docs/howto/rp1210-driver.md) |
   | slcan (serial) | `slcan` | CANable, CANUSB and other LAWICEL serial adapters |
   | gs_usb (USB) | `gs_usb` | candleLight and CANable (gs_usb firmware) over libusb; classic CAN; needs the `gs_usb` extra |
+  | Damiao USB2CAN (serial) | `zelos-damiao` | Damiao's USB serial adapter; receive only; its CAN bitrate is set on the adapter with Damiao's DMTool |
+  | GVRET | `zelos-gvret` | Boards running GVRET, M2RET or ESP32RET firmware, over USB serial or WiFi; see [Use a GVRET device](docs/howto/gvret.md) |
   | Other (python-can) | from Advanced Configuration (JSON) | Any python-can interface. `{"interface": "zelos-virtual", "channel": ...}` is zelos-can's in-memory bus; it decodes the frames it sends only with **Receive Own Messages** |
   | Demo | | Built-in EV simulator |
 
@@ -310,7 +312,7 @@ The extension provides several actions accessible from the Zelos App. The per-bu
 A **Send Raw** or **Send Message** while the adapter is being reopened is refused
 ("bus is reconnecting"). One the adapter accepts and then refuses shows on **Get TX
 State** (`tx_errors`, `health.detail`), not as an action error. On adapters that
-cannot echo their own frames (PCAN on macOS and Linux, slcan), a sent frame is traced
+cannot echo their own frames (PCAN on macOS and Linux, slcan, GVRET), a sent frame is traced
 as handed to the adapter, and `tx_errors` counts the ones the adapter refused.
 
 ## What is CAN?

@@ -1,0 +1,13 @@
+VERSION ""
+
+NS_ :
+
+BS_:
+
+BU_: GM6020
+
+BO_ 517 GM6020_Feedback_1: 8 GM6020
+ SG_ angle : 7|16@0+ (1,0) [0|8191] "" Vector__XXX
+ SG_ speed : 23|16@0- (1,0) [-32768|32767] "rpm" Vector__XXX
+ SG_ torque_current : 39|16@0- (1,0) [-32768|32767] "" Vector__XXX
+ SG_ temperature : 55|8@0+ (1,0) [0|255] "C" Vector__XXX

@@ -1,7 +1,7 @@
 [project]
 name = "zelos-extension-can"
 version = "0.5.2"
-description = "Capture, decode (DBC, AUTOSAR ARXML) and send CAN frames over SocketCAN (local or over SSH), PCAN, Kvaser, Vector, RP1210, slcan, gs_usb or any python-can interface (CAN-FD on SocketCAN, PCAN, Kvaser and Vector), with J1939 and CANopen. Convert .asc, .blf, .trc, python-can .csv, candump and .mf4 logs to .trz."
+description = "Capture, decode (DBC, AUTOSAR ARXML) and send CAN frames over SocketCAN (local or over SSH), PCAN, Kvaser, Vector, RP1210, slcan, gs_usb, GVRET (USB serial or WiFi) or any python-can interface (CAN-FD on SocketCAN, PCAN, Kvaser and Vector), with J1939 and CANopen. Convert .asc, .blf, .trc, python-can .csv, candump and .mf4 logs to .trz."
 authors = [{ name = "Zelos", email = "support@zeloscloud.io" }]
 readme = "README.md"
 requires-python = ">=3.11"
@@ -23,11 +23,8 @@ Issues = "https://github.com/zeloscloud/zelos-extension-can/issues"
 Documentation = "https://docs.zeloscloud.io/app/extensions/"
 
 [project.optional-dependencies]
-# libusb-package bundles the native libusb-1.0, which pip cannot install.
-gs_usb = [
-    "gs-usb>=0.3.1",
-    "libusb-package>=1.0.26",
-]
+# zelos-can's gs_usb extra; libusb-package bundles the native libusb-1.0.
+gs_usb = ["zelos-can[gs_usb]"]
 
 [dependency-groups]
 dev = [
