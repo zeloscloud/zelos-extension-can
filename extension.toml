@@ -23,7 +23,7 @@ python_version = "3.11"
 
 [extras.gs_usb]
 description = "The gs_usb (USB) interface"
-packages = ["gs-usb>=0.3.1", "libusb-package>=1.0.26"]
+packages = ["zelos-can[gs_usb]"]
 
 [[app.panels]]
 id = "bus-monitor"
