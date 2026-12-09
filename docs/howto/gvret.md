@@ -11,8 +11,9 @@ serial port, or over WiFi where the firmware offers it. No driver is needed.
    `socket://<address>` for a board on WiFi (`socket://192.168.4.1`; TCP port 23).
 3. **Device Bus**: which of the board's CAN buses, from 0. For a board with two buses,
    add a second bus on the same Port with Device Bus 1.
-4. **Bitrate**: sets the board's bus 0 or 1 to that rate when the extension starts. Leave it
-   empty to keep the board's own setting.
+4. **Bitrate**: the bus's rate (default 500 kbit/s). The extension enables the board's bus 0
+   or 1 at this rate when it starts, writing it only where the board runs at another. Buses 2
+   and up run at the rate set on the board.
 5. Save and start.
 
 From the CLI:
