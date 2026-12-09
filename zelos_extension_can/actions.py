@@ -31,13 +31,14 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import zelos_sdk
+from zelos_can import gs_usb
 from zelos_can import j1939 as zj
 from zelos_can.converter import SUPPORTED_FORMATS
 from zelos_can.params import NMT_COMMANDS, SDO_DATA_TYPES, parse_data_hex
 from zelos_can.utils.file_utils import resolve_database_file
 from zelos_sdk.actions import ActionsRegistry, action
 
-from . import INTERFACES, gs_usb
+from . import INTERFACES
 
 if TYPE_CHECKING:
     from zelos_can.codec import CanCodec
@@ -1121,17 +1122,7 @@ def list_rp1210_adapters() -> dict[str, Any]:
     """The app's `action-choices` contract: `<driver>:<device>`, beside what the driver calls it."""
     from zelos_can import rp1210  # deferred: only this picker needs it
 
-    return {
-        "status": "success",
-        "choices": [
-            {
-                "value": f"{driver.name}:{device.id}",
-                "detail": f"{driver.vendor}: {device.description}",
-            }
-            for driver in rp1210.installed_drivers()
-            for device in driver.devices
-        ],
-    }
+    return {"status": "success", "choices": rp1210.adapter_choices()}
 
 
 def _form_key(bus: Any) -> tuple[str, str, int | None] | None:

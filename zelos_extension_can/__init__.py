@@ -19,6 +19,8 @@ INTERFACES = {
     "RP1210": "zelos-rp1210",
     "slcan (serial)": "slcan",
     "gs_usb (USB)": "gs_usb",
+    "GVRET": "zelos-gvret",
+    "Damiao USB2CAN (serial)": "zelos-damiao",
     "Other (python-can)": "other",
     "Demo": "demo",
 }

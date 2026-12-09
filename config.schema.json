@@ -18,7 +18,7 @@
           "interface": {
             "type": "string",
             "title": "Interface",
-            "description": "CAN interface. SocketCAN is zelos-can's Rust SocketCAN bus (Linux only). macOS/Windows: PCAN. Windows: Kvaser, Vector, and RP1210, the diagnostic adapters of heavy-duty vehicles, through their vendor's driver. slcan is a serial-line (LAWICEL) adapter such as a CANable or CANUSB on any OS. gs_usb is a candleLight or CANable (gs_usb firmware) adapter opened over libusb, for macOS and Windows; on Linux the kernel driver makes it a SocketCAN interface, so use SocketCAN there. SocketCAN over SSH works from any OS, bridging a remote SocketCAN interface over SSH using the edge's own can-utils (candump/cansend); nothing is deployed on the edge and TX is always echoed back by the remote kernel loopback.",
+            "description": "CAN interface. SocketCAN is zelos-can's Rust SocketCAN bus (Linux only). macOS/Windows: PCAN. Windows: Kvaser, Vector, and RP1210, the diagnostic adapters of heavy-duty vehicles, through their vendor's driver. slcan is a serial-line (LAWICEL) adapter such as a CANable or CANUSB on any OS. GVRET is a board running GVRET, M2RET or ESP32RET firmware, over USB serial or WiFi, on any OS. gs_usb is a candleLight or CANable (gs_usb firmware) adapter opened over libusb, for macOS and Windows; on Linux the kernel driver makes it a SocketCAN interface, so use SocketCAN there. Damiao USB2CAN is Damiao's USB serial adapter, receive only. SocketCAN over SSH works from any OS, bridging a remote SocketCAN interface over SSH using the edge's own can-utils (candump/cansend); nothing is deployed on the edge and TX is always echoed back by the remote kernel loopback.",
             "enum": [
               "SocketCAN",
               "SocketCAN over SSH",
@@ -28,6 +28,8 @@
               "RP1210",
               "slcan (serial)",
               "gs_usb (USB)",
+              "GVRET",
+              "Damiao USB2CAN (serial)",
               "Other (python-can)",
               "Demo"
             ]
@@ -653,6 +655,77 @@
                     }
                   }
                 }
+              },
+              {
+                "properties": {
+                  "interface": {
+                    "enum": [
+                      "GVRET"
+                    ]
+                  },
+                  "channel": {
+                    "type": "string",
+                    "title": "Port",
+                    "description": "Serial port of the device: /dev/ttyACM0 (Linux), /dev/tty.usbmodem... (macOS), COM3 (Windows). For a device on WiFi: socket://<address>, e.g. socket://192.168.4.1 (TCP port 23).",
+                    "ui:placeholder": "/dev/ttyACM0"
+                  },
+                  "device_bus": {
+                    "type": "integer",
+                    "title": "Device Bus",
+                    "description": "Which of the device's CAN buses, from 0. Add a bus per device bus to capture several; they share the port.",
+                    "minimum": 0,
+                    "maximum": 4,
+                    "default": 0
+                  },
+                  "bitrate": {
+                    "type": "integer",
+                    "title": "Bitrate (bps)",
+                    "description": "Sets the device's bus 0 or 1 to this bitrate. Empty: the bus runs as the device has it.",
+                    "enum": [
+                      10000,
+                      20000,
+                      50000,
+                      83300,
+                      100000,
+                      125000,
+                      250000,
+                      500000,
+                      750000,
+                      1000000
+                    ]
+                  },
+                  "config_json": {
+                    "type": "string",
+                    "title": "Advanced Configuration (JSON)",
+                    "description": "Additional Bus() kwargs as JSON object, e.g. {\"serial_baudrate\": 115200} for a board whose serial bridge runs at another rate"
+                  }
+                },
+                "required": [
+                  "channel"
+                ]
+              },
+              {
+                "properties": {
+                  "interface": {
+                    "enum": [
+                      "Damiao USB2CAN (serial)"
+                    ]
+                  },
+                  "channel": {
+                    "type": "string",
+                    "title": "Serial Port",
+                    "description": "Serial device of the Damiao USB2CAN: /dev/ttyACM0 (Linux), /dev/tty.usbmodem... (macOS), COM4 (Windows). Receive only. The CAN bitrate is set on the adapter with Damiao's DMTool.",
+                    "ui:placeholder": "/dev/ttyACM0"
+                  },
+                  "config_json": {
+                    "type": "string",
+                    "title": "Advanced Configuration (JSON)",
+                    "description": "Additional Damiao bus kwargs as JSON object, e.g. {\"serial_baudrate\": 2000000}"
+                  }
+                },
+                "required": [
+                  "channel"
+                ]
               }
             ]
           }

@@ -445,7 +445,7 @@ class TestConfigFormHooks:
             rp1210.Device(2, "Adapter, Wireless", ()),
         )
         driver = rp1210.Driver("VEND32", "Vendor Inc", 1000.0, (usb, wireless))
-        monkeypatch.setattr(rp1210, "installed_drivers", lambda: [driver])
+        monkeypatch.setattr(rp1210, "installed_drivers", lambda directory=None: [driver])
         assert actions.list_rp1210_adapters() == {
             "status": "success",
             "choices": [
