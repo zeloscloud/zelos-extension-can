@@ -683,7 +683,7 @@ python-can = [
 
 [[package]]
 name = "zelos-extension-can"
-version = "0.5.2"
+version = "0.6.0"
 source = { editable = "." }
 dependencies = [
     { name = "pyarrow" },
