@@ -33,8 +33,8 @@ zelos extensions start zeloscloud.zelos-extension-can \
 
 ## What the bus carries
 
-Classic CAN data frames, timestamped by the adapter. J1939 decode, transport messages
-and address claim work as on any other interface.
+Classic CAN data frames, timestamped by this computer as it reads them. J1939 decode,
+transport messages and address claim work as on any other interface.
 
 A driver that offers J1939 alone carries the 29-bit frames of the bus; the log says so
 when the bus starts.
@@ -48,8 +48,7 @@ A 64-bit driver loads directly. For a vendor that supplies a 32-bit driver only:
 1. Install a 32-bit Python 3 from python.org (the "Windows installer (32-bit)").
 2. Set **32-bit Python** on the bus to its `python.exe`.
 
-The driver then runs in a helper process under that Python, and frames reach the
-extension with the adapter's own timestamps.
+The driver then runs in a helper process under that Python.
 
 ## Errors and fixes
 
