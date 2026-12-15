@@ -18,13 +18,18 @@
           "interface": {
             "type": "string",
             "title": "Interface",
-            "description": "CAN interface. SocketCAN is zelos-can's Rust SocketCAN bus (Linux only). macOS/Windows: PCAN. Windows: Kvaser, Vector, and RP1210, the diagnostic adapters of heavy-duty vehicles, through their vendor's driver. slcan is a serial-line (LAWICEL) adapter such as a CANable or CANUSB on any OS. GVRET is a board running GVRET, M2RET or ESP32RET firmware, over USB serial or WiFi, on any OS. gs_usb is a candleLight or CANable (gs_usb firmware) adapter opened over libusb, for macOS and Windows; on Linux the kernel driver makes it a SocketCAN interface, so use SocketCAN there. Damiao USB2CAN is Damiao's USB serial adapter, receive only. SocketCAN over SSH works from any OS, bridging a remote SocketCAN interface over SSH using the edge's own can-utils (candump/cansend); nothing is deployed on the edge and TX is always echoed back by the remote kernel loopback.",
+            "description": "CAN interface. SocketCAN is zelos-can's Rust SocketCAN bus (Linux only). macOS/Windows: PCAN. Windows: Kvaser, Vector, and RP1210, the diagnostic adapters of heavy-duty vehicles, through their vendor's driver. Intrepid neoVI and ValueCAN on Windows, macOS and Linux. Windows: IXXAT, ETAS, NI-XNET and SYS TEC, through their vendor's driver. slcan is a serial-line (LAWICEL) adapter such as a CANable or CANUSB on any OS. GVRET is a board running GVRET, M2RET or ESP32RET firmware, over USB serial or WiFi, on any OS. gs_usb is a candleLight or CANable (gs_usb firmware) adapter opened over libusb, for macOS and Windows; on Linux the kernel driver makes it a SocketCAN interface, so use SocketCAN there. Damiao USB2CAN is Damiao's USB serial adapter, receive only. SocketCAN over SSH works from any OS, bridging a remote SocketCAN interface over SSH using the edge's own can-utils (candump/cansend); nothing is deployed on the edge and TX is always echoed back by the remote kernel loopback.",
             "enum": [
               "SocketCAN",
               "SocketCAN over SSH",
               "PCAN",
               "Kvaser",
               "Vector",
+              "Intrepid (neoVI, ValueCAN)",
+              "IXXAT",
+              "ETAS",
+              "NI-XNET",
+              "SYS TEC",
               "RP1210",
               "slcan (serial)",
               "gs_usb (USB)",
@@ -727,6 +732,398 @@
                 "required": [
                   "channel"
                 ]
+              },
+              {
+                "properties": {
+                  "interface": {
+                    "enum": [
+                      "Intrepid (neoVI, ValueCAN)"
+                    ]
+                  },
+                  "channel": {
+                    "type": "string",
+                    "title": "Network",
+                    "description": "The device's CAN network: HSCAN, HSCAN2, ..., MSCAN, or its network number.",
+                    "default": "HSCAN"
+                  },
+                  "serial": {
+                    "type": "string",
+                    "title": "Serial Number",
+                    "description": "Serial number of the device, as Intrepid's tools show it. Empty: the first device found."
+                  },
+                  "bitrate": {
+                    "type": "integer",
+                    "title": "Bitrate (bps)",
+                    "description": "CAN bus bitrate",
+                    "enum": [
+                      125000,
+                      250000,
+                      500000,
+                      1000000
+                    ],
+                    "default": 500000
+                  },
+                  "fd_mode": {
+                    "type": "boolean",
+                    "title": "CAN-FD Mode",
+                    "description": "Enable CAN-FD for higher data rates and larger payloads",
+                    "default": false,
+                    "ui:widget": "toggle"
+                  },
+                  "config_json": {
+                    "type": "string",
+                    "title": "Advanced Configuration (JSON)",
+                    "description": "Additional python-can Bus() kwargs as JSON object"
+                  }
+                },
+                "required": [
+                  "channel",
+                  "bitrate"
+                ],
+                "dependencies": {
+                  "fd_mode": {
+                    "oneOf": [
+                      {
+                        "properties": {
+                          "fd_mode": {
+                            "enum": [
+                              false
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "fd_mode": {
+                            "enum": [
+                              true
+                            ]
+                          },
+                          "data_bitrate": {
+                            "type": "integer",
+                            "title": "CAN-FD Data Bitrate (bps)",
+                            "description": "CAN-FD data phase bitrate",
+                            "enum": [
+                              500000,
+                              1000000,
+                              2000000,
+                              4000000,
+                              8000000
+                            ],
+                            "default": 2000000
+                          }
+                        },
+                        "required": [
+                          "data_bitrate"
+                        ]
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "properties": {
+                  "interface": {
+                    "enum": [
+                      "IXXAT"
+                    ]
+                  },
+                  "channel": {
+                    "type": "integer",
+                    "title": "Channel",
+                    "description": "CAN port on the device: 0 is its first.",
+                    "default": 0
+                  },
+                  "unique_hardware_id": {
+                    "type": "string",
+                    "title": "Hardware ID",
+                    "description": "Hardware ID of the device, as the IXXAT VCI tools show it (e.g. HW441489). Empty: the first device found."
+                  },
+                  "bitrate": {
+                    "type": "integer",
+                    "title": "Bitrate (bps)",
+                    "description": "CAN bus bitrate",
+                    "enum": [
+                      125000,
+                      250000,
+                      500000,
+                      1000000
+                    ],
+                    "default": 500000
+                  },
+                  "fd_mode": {
+                    "type": "boolean",
+                    "title": "CAN-FD Mode",
+                    "description": "Enable CAN-FD for higher data rates and larger payloads",
+                    "default": false,
+                    "ui:widget": "toggle"
+                  },
+                  "config_json": {
+                    "type": "string",
+                    "title": "Advanced Configuration (JSON)",
+                    "description": "Additional python-can Bus() kwargs as JSON object"
+                  }
+                },
+                "required": [
+                  "channel",
+                  "bitrate"
+                ],
+                "dependencies": {
+                  "fd_mode": {
+                    "oneOf": [
+                      {
+                        "properties": {
+                          "fd_mode": {
+                            "enum": [
+                              false
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "fd_mode": {
+                            "enum": [
+                              true
+                            ]
+                          },
+                          "data_bitrate": {
+                            "type": "integer",
+                            "title": "CAN-FD Data Bitrate (bps)",
+                            "description": "CAN-FD data phase bitrate",
+                            "enum": [
+                              500000,
+                              1000000,
+                              2000000,
+                              4000000,
+                              8000000
+                            ],
+                            "default": 2000000
+                          }
+                        },
+                        "required": [
+                          "data_bitrate"
+                        ]
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "properties": {
+                  "interface": {
+                    "enum": [
+                      "ETAS"
+                    ]
+                  },
+                  "channel": {
+                    "type": "string",
+                    "title": "Channel",
+                    "description": "The channel's URI in ETAS BOA, e.g. ETAS://ETH/ES910:abcd/CAN:1.",
+                    "ui:placeholder": "ETAS://ETH/ES910:abcd/CAN:1"
+                  },
+                  "bitrate": {
+                    "type": "integer",
+                    "title": "Bitrate (bps)",
+                    "description": "CAN bus bitrate",
+                    "enum": [
+                      125000,
+                      250000,
+                      500000,
+                      1000000
+                    ],
+                    "default": 500000
+                  },
+                  "fd_mode": {
+                    "type": "boolean",
+                    "title": "CAN-FD Mode",
+                    "description": "Enable CAN-FD for higher data rates and larger payloads",
+                    "default": false,
+                    "ui:widget": "toggle"
+                  },
+                  "config_json": {
+                    "type": "string",
+                    "title": "Advanced Configuration (JSON)",
+                    "description": "Additional python-can Bus() kwargs as JSON object"
+                  }
+                },
+                "required": [
+                  "channel",
+                  "bitrate"
+                ],
+                "dependencies": {
+                  "fd_mode": {
+                    "oneOf": [
+                      {
+                        "properties": {
+                          "fd_mode": {
+                            "enum": [
+                              false
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "fd_mode": {
+                            "enum": [
+                              true
+                            ]
+                          },
+                          "data_bitrate": {
+                            "type": "integer",
+                            "title": "CAN-FD Data Bitrate (bps)",
+                            "description": "CAN-FD data phase bitrate",
+                            "enum": [
+                              500000,
+                              1000000,
+                              2000000,
+                              4000000,
+                              8000000
+                            ],
+                            "default": 2000000
+                          }
+                        },
+                        "required": [
+                          "data_bitrate"
+                        ]
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "properties": {
+                  "interface": {
+                    "enum": [
+                      "NI-XNET"
+                    ]
+                  },
+                  "channel": {
+                    "type": "string",
+                    "title": "Interface",
+                    "description": "The CAN interface's name in NI MAX: CAN1, CAN2, ...",
+                    "default": "CAN1"
+                  },
+                  "bitrate": {
+                    "type": "integer",
+                    "title": "Bitrate (bps)",
+                    "description": "CAN bus bitrate",
+                    "enum": [
+                      125000,
+                      250000,
+                      500000,
+                      1000000
+                    ],
+                    "default": 500000
+                  },
+                  "fd_mode": {
+                    "type": "boolean",
+                    "title": "CAN-FD Mode",
+                    "description": "Enable CAN-FD for higher data rates and larger payloads",
+                    "default": false,
+                    "ui:widget": "toggle"
+                  },
+                  "config_json": {
+                    "type": "string",
+                    "title": "Advanced Configuration (JSON)",
+                    "description": "Additional python-can Bus() kwargs as JSON object"
+                  }
+                },
+                "required": [
+                  "channel",
+                  "bitrate"
+                ],
+                "dependencies": {
+                  "fd_mode": {
+                    "oneOf": [
+                      {
+                        "properties": {
+                          "fd_mode": {
+                            "enum": [
+                              false
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "fd_mode": {
+                            "enum": [
+                              true
+                            ]
+                          },
+                          "data_bitrate": {
+                            "type": "integer",
+                            "title": "CAN-FD Data Bitrate (bps)",
+                            "description": "CAN-FD data phase bitrate",
+                            "enum": [
+                              500000,
+                              1000000,
+                              2000000,
+                              4000000,
+                              8000000
+                            ],
+                            "default": 2000000
+                          }
+                        },
+                        "required": [
+                          "data_bitrate"
+                        ]
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "properties": {
+                  "interface": {
+                    "enum": [
+                      "SYS TEC"
+                    ]
+                  },
+                  "channel": {
+                    "type": "integer",
+                    "title": "Channel",
+                    "description": "CAN port on the USB-CANmodul: 0 or 1.",
+                    "enum": [
+                      0,
+                      1
+                    ],
+                    "default": 0
+                  },
+                  "device_number": {
+                    "type": "integer",
+                    "title": "Device Number",
+                    "description": "The module's device number, as SYS TEC's USB-CANmodul Control sets it. Empty: the first module found."
+                  },
+                  "bitrate": {
+                    "type": "integer",
+                    "title": "Bitrate (bps)",
+                    "description": "CAN bus bitrate",
+                    "enum": [
+                      10000,
+                      20000,
+                      50000,
+                      100000,
+                      125000,
+                      250000,
+                      500000,
+                      800000,
+                      1000000
+                    ],
+                    "default": 500000
+                  },
+                  "config_json": {
+                    "type": "string",
+                    "title": "Advanced Configuration (JSON)",
+                    "description": "Additional python-can Bus() kwargs as JSON object"
+                  }
+                },
+                "required": [
+                  "channel",
+                  "bitrate"
+                ]
               }
             ]
           }
@@ -790,7 +1187,7 @@
         "timestamp_mode": {
           "type": "string",
           "title": "Timestamp Mode",
-          "description": "How to treat the timestamp the interface reports: 'auto' trusts it when it is within ~15s of local time, otherwise maps monotonic stamps onto local wall-clock, and uses the local receive time for gs_usb, Kvaser and GVRET, whose adapter clocks wrap; 'absolute' uses it as-is; 'ignore' uses the local receive time. For ssh-socketcan the stamp comes from the REMOTE clock, so a skewed edge NTP/RTC will shift trace timestamps.",
+          "description": "How to treat the timestamp the interface reports: 'auto' trusts it when it is within ~15s of local time, otherwise maps monotonic stamps onto local wall-clock, and uses the local receive time for gs_usb, Kvaser, GVRET and SYS TEC, whose adapter clocks wrap; 'absolute' uses it as-is; 'ignore' uses the local receive time. For ssh-socketcan the stamp comes from the REMOTE clock, so a skewed edge NTP/RTC will shift trace timestamps.",
           "enum": [
             "auto",
             "absolute",
