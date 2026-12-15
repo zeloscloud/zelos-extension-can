@@ -37,6 +37,8 @@ Optional dependencies, installed only when you choose them:
 | Extra | Adds | For |
 |---|---|---|
 | `gs_usb` | `gs-usb`, `libusb-package` | the gs_usb (USB) interface |
+| `neovi` | `python-ics` | the Intrepid (neoVI, ValueCAN) interface |
+| `nixnet` | `nixnet` | the NI-XNET interface |
 
 In the Zelos App (26.0.10 or later), the arrow on **Install** offers **Choose what to install…**, where you tick the extras you need. On an installed extension, **Change what's installed…** adds or removes them. From the CLI:
 
@@ -91,6 +93,7 @@ before the extension has ever started.
   | SocketCAN | `zelos-socketcan` | Local SocketCAN on zelos-can's Rust bus, Linux. The recommended local option |
   | SocketCAN over SSH | `zelos-ssh-socketcan` | A remote device's SocketCAN over SSH, any OS; see [Remote CAN over SSH](#remote-can-over-ssh) |
   | PCAN, Kvaser, Vector | `pcan`, `kvaser`, `vector` | Vendor adapters |
+  | Intrepid (neoVI, ValueCAN), IXXAT, ETAS, NI-XNET, SYS TEC | `neovi`, `ixxat`, `etas`, `nixnet`, `systec` | Vendor adapters, through their vendor's driver; see [Intrepid, IXXAT, ETAS, NI-XNET and SYS TEC adapters](docs/howto/adapter-drivers.md) |
   | RP1210 | `zelos-rp1210` | The diagnostic adapters of heavy-duty vehicles, through their vendor's RP1210 driver; Windows, classic CAN; see [Use an RP1210 adapter](docs/howto/rp1210-driver.md) |
   | slcan (serial) | `slcan` | CANable, CANUSB and other LAWICEL serial adapters |
   | gs_usb (USB) | `gs_usb` | candleLight and CANable (gs_usb firmware) over libusb; classic CAN; needs the `gs_usb` extra |
@@ -312,7 +315,7 @@ The extension provides several actions accessible from the Zelos App. The per-bu
 A **Send Raw** or **Send Message** while the adapter is being reopened is refused
 ("bus is reconnecting"). One the adapter accepts and then refuses shows on **Get TX
 State** (`tx_errors`, `health.detail`), not as an action error. On adapters that
-cannot echo their own frames (PCAN on macOS and Linux, slcan, GVRET), a sent frame is traced
+cannot echo their own frames (PCAN on macOS and Linux, slcan, GVRET, IXXAT, SYS TEC), a sent frame is traced
 as handed to the adapter, and `tx_errors` counts the ones the adapter refused.
 
 ## What is CAN?

@@ -25,6 +25,14 @@ python_version = "3.11"
 description = "The gs_usb (USB) interface"
 packages = ["zelos-can[gs_usb]"]
 
+[extras.neovi]
+description = "The Intrepid (neoVI, ValueCAN) interface"
+packages = ["zelos-can[neovi]"]
+
+[extras.nixnet]
+description = "The NI-XNET interface"
+packages = ["zelos-can[nixnet]"]
+
 [[app.panels]]
 id = "bus-monitor"
 name = "CAN Bus Monitor"
