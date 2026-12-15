@@ -22,6 +22,7 @@ INTERFACES = {
     "NI-XNET": "nixnet",
     "SYS TEC": "systec",
     "RP1210": "zelos-rp1210",
+    "J2534": "zelos-j2534",
     "slcan (serial)": "slcan",
     "gs_usb (USB)": "gs_usb",
     "GVRET": "zelos-gvret",

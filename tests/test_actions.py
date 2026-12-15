@@ -457,6 +457,28 @@ class TestConfigFormHooks:
         if sys.platform != "win32":
             assert actions.list_rp1210_adapters() == {"status": "success", "choices": []}
 
+    def test_list_j2534_devices_offers_each_registered_driver_once(self, monkeypatch):
+        from zelos_can import j2534
+
+        entries = [
+            (
+                64,
+                "Vend CAN",
+                {"Vendor": "Vend", "Name": "Pass-thru", "FunctionLibrary": "j64.dll", "CAN": 1},
+            ),
+            (
+                32,
+                "Vend CAN",
+                {"Vendor": "Vend", "Name": "Pass-thru", "FunctionLibrary": "j32.dll", "CAN": 1},
+            ),
+        ]
+        drivers = j2534.installed_drivers(entries)
+        monkeypatch.setattr(j2534, "installed_drivers", lambda entries=None: drivers)
+        assert actions.list_j2534_devices() == {
+            "status": "success",
+            "choices": [{"value": "Vend CAN", "detail": "Vend: Pass-thru (64-bit, 32-bit)"}],
+        }
+
     def test_list_interfaces_is_empty_where_there_is_no_socketcan(self, monkeypatch, tmp_path):
         """macOS/Windows: an empty list, not an error — nothing to enumerate."""
         monkeypatch.setattr(actions.sys, "platform", "darwin")
@@ -655,6 +677,7 @@ class TestConfigFormHooks:
             f"{ACTION_PREFIX}/auto_config",
             f"{ACTION_PREFIX}/list_interfaces",
             f"{ACTION_PREFIX}/list_rp1210_adapters",
+            f"{ACTION_PREFIX}/list_j2534_devices",
         }
         assert {n.split("/", 1)[1] for n in named} <= set(get_standalone_actions())
 
@@ -792,6 +815,7 @@ def test_every_action_declares_its_flags():
         "export_trace_to_log": (False, False),
         "list_interfaces": (True, True),
         "list_rp1210_adapters": (True, True),
+        "list_j2534_devices": (True, True),
         "auto_config": (True, True),
         "convert": (False, False),
     }

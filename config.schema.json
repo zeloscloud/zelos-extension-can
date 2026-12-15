@@ -18,7 +18,7 @@
           "interface": {
             "type": "string",
             "title": "Interface",
-            "description": "CAN interface. SocketCAN is zelos-can's Rust SocketCAN bus (Linux only). macOS/Windows: PCAN. Windows: Kvaser, Vector, and RP1210, the diagnostic adapters of heavy-duty vehicles, through their vendor's driver. Intrepid neoVI and ValueCAN on Windows, macOS and Linux. Windows: IXXAT, ETAS, NI-XNET and SYS TEC, through their vendor's driver. slcan is a serial-line (LAWICEL) adapter such as a CANable or CANUSB on any OS. GVRET is a board running GVRET, M2RET or ESP32RET firmware, over USB serial or WiFi, on any OS. gs_usb is a candleLight or CANable (gs_usb firmware) adapter opened over libusb, for macOS and Windows; on Linux the kernel driver makes it a SocketCAN interface, so use SocketCAN there. Damiao USB2CAN is Damiao's USB serial adapter, receive only. SocketCAN over SSH works from any OS, bridging a remote SocketCAN interface over SSH using the edge's own can-utils (candump/cansend); nothing is deployed on the edge and TX is always echoed back by the remote kernel loopback.",
+            "description": "CAN interface. SocketCAN is zelos-can's Rust SocketCAN bus (Linux only). macOS/Windows: PCAN. Windows: Kvaser, Vector, and RP1210, the diagnostic adapters of heavy-duty vehicles, through their vendor's driver. J2534 is a pass-thru diagnostic device, through its vendor's Windows driver. Intrepid neoVI and ValueCAN on Windows, macOS and Linux. Windows: IXXAT, ETAS, NI-XNET and SYS TEC, through their vendor's driver. slcan is a serial-line (LAWICEL) adapter such as a CANable or CANUSB on any OS. GVRET is a board running GVRET, M2RET or ESP32RET firmware, over USB serial or WiFi, on any OS. gs_usb is a candleLight or CANable (gs_usb firmware) adapter opened over libusb, for macOS and Windows; on Linux the kernel driver makes it a SocketCAN interface, so use SocketCAN there. Damiao USB2CAN is Damiao's USB serial adapter, receive only. SocketCAN over SSH works from any OS, bridging a remote SocketCAN interface over SSH using the edge's own can-utils (candump/cansend); nothing is deployed on the edge and TX is always echoed back by the remote kernel loopback.",
             "enum": [
               "SocketCAN",
               "SocketCAN over SSH",
@@ -31,6 +31,7 @@
               "NI-XNET",
               "SYS TEC",
               "RP1210",
+              "J2534",
               "slcan (serial)",
               "gs_usb (USB)",
               "GVRET",
@@ -1113,6 +1114,51 @@
                       1000000
                     ],
                     "default": 500000
+                  },
+                  "config_json": {
+                    "type": "string",
+                    "title": "Advanced Configuration (JSON)",
+                    "description": "Additional python-can Bus() kwargs as JSON object"
+                  }
+                },
+                "required": [
+                  "channel",
+                  "bitrate"
+                ]
+              },
+              {
+                "properties": {
+                  "interface": {
+                    "enum": [
+                      "J2534"
+                    ]
+                  },
+                  "channel": {
+                    "type": "string",
+                    "title": "Device",
+                    "description": "The pass-thru device's driver, as Windows lists it. Choose from the J2534 drivers installed on the machine running the agent.",
+                    "ui:widget": "action-choices",
+                    "ui:options": {
+                      "action": "CAN/list_j2534_devices"
+                    }
+                  },
+                  "bitrate": {
+                    "type": "integer",
+                    "title": "Bitrate (bps)",
+                    "description": "CAN bus bitrate",
+                    "enum": [
+                      125000,
+                      250000,
+                      500000,
+                      1000000
+                    ],
+                    "default": 500000
+                  },
+                  "helper_python": {
+                    "type": "string",
+                    "title": "32-bit Python",
+                    "description": "Path to a 32-bit python.exe, for an adapter whose vendor supplies a 32-bit driver only. The driver then runs in a helper process under it. Leave empty for a 64-bit driver.",
+                    "ui:placeholder": "C:\\Python312-32\\python.exe"
                   },
                   "config_json": {
                     "type": "string",

@@ -1125,6 +1125,23 @@ def list_rp1210_adapters() -> dict[str, Any]:
     return {"status": "success", "choices": rp1210.adapter_choices()}
 
 
+@action(
+    "List J2534 Devices",
+    "The J2534 pass-thru drivers installed on the machine running the agent, as "
+    "choices for a J2534 bus's Device field, which also accepts one typed by hand. "
+    "A driver is listed whether or not its device is plugged in. Empty off Windows.",
+    # Reading the registry loads no driver and opens no device.
+    standalone=True,
+    read_only=True,
+    hidden=True,
+)
+def list_j2534_devices() -> dict[str, Any]:
+    """The app's `action-choices` contract: a driver's registry name, beside its vendor."""
+    from zelos_can import j2534  # deferred: only this picker needs it
+
+    return {"status": "success", "choices": j2534.adapter_choices()}
+
+
 def _form_key(bus: Any) -> tuple[str, str, int | None] | None:
     """A form bus's `_device_key` by interface label, or None when it names no device to match."""
     if not isinstance(bus, dict) or not isinstance(bus.get("interface"), str):

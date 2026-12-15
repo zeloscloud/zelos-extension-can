@@ -95,6 +95,7 @@ before the extension has ever started.
   | PCAN, Kvaser, Vector | `pcan`, `kvaser`, `vector` | Vendor adapters |
   | Intrepid (neoVI, ValueCAN), IXXAT, ETAS, NI-XNET, SYS TEC | `neovi`, `ixxat`, `etas`, `nixnet`, `systec` | Vendor adapters, through their vendor's driver; see [Intrepid, IXXAT, ETAS, NI-XNET and SYS TEC adapters](docs/howto/adapter-drivers.md) |
   | RP1210 | `zelos-rp1210` | The diagnostic adapters of heavy-duty vehicles, through their vendor's RP1210 driver; Windows, classic CAN; see [Use an RP1210 adapter](docs/howto/rp1210-driver.md) |
+  | J2534 | `zelos-j2534` | SAE J2534 pass-thru devices, through their vendor's Windows driver; classic CAN; see [Use a J2534 pass-thru device](docs/howto/j2534-driver.md) |
   | slcan (serial) | `slcan` | CANable, CANUSB and other LAWICEL serial adapters |
   | gs_usb (USB) | `gs_usb` | candleLight and CANable (gs_usb firmware) over libusb; classic CAN; needs the `gs_usb` extra |
   | Damiao USB2CAN (serial) | `zelos-damiao` | Damiao's USB serial adapter; receive only; its CAN bitrate is set on the adapter with Damiao's DMTool |
