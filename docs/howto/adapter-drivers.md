@@ -5,6 +5,10 @@ Install the driver, pick the interface in the config form, set **Bitrate** to ma
 bus, save, and start. If the driver is missing, the extension stops with one line naming
 what to install.
 
+**Auto-configure** adds a bus for each channel a driver finds, on Windows, and for Intrepid
+devices on macOS too. An Intrepid device is added on HSCAN: add a bus for each other network
+by hand.
+
 | Interface | Needs | OS | CAN FD |
 |---|---|---|---|
 | Intrepid (neoVI, ValueCAN) | the `neovi` extra; on Windows, Intrepid's drivers | Windows, macOS, Linux | yes |

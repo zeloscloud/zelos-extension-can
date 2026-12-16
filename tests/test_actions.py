@@ -933,6 +933,54 @@ class TestAdapterDetection:
         ]
         assert {b["channel"] for b in buses} == {"0"}
 
+    def test_intrepid_ixxat_and_systec_devices_are_told_apart(self, monkeypatch, tmp_path):
+        """Two devices number their channels alike: each bus carries its device and is named
+        after it. Intrepid devices are listed without their networks: HSCAN."""
+        found = {
+            "ixxat": [
+                {"interface": "ixxat", "channel": 0, "unique_hardware_id": "HW441489"},
+                {"interface": "ixxat", "channel": 0, "unique_hardware_id": "HW441490"},
+            ],
+            "neovi": [{"interface": "neovi", "serial": "CY1234"}],
+            "systec": [{"interface": "systec", "channel": 1, "device_number": 3}],
+        }
+        monkeypatch.setattr(actions.sys, "platform", "win32")
+        monkeypatch.setattr(actions, "_SYS_CLASS_NET", tmp_path / "empty")
+        monkeypatch.setattr(actions, "_slcan_adapters", list)
+        with (
+            patch("zelos_can.bus.driver_library.check_driver_library"),
+            patch(
+                "can.detect_available_configs",
+                side_effect=lambda interfaces: found.get(interfaces[0], []),
+            ),
+        ):
+            buses = actions.auto_config()["config"]["buses"]
+
+        assert [(b["interface"], b["channel"], b["name"]) for b in buses] == [
+            ("Intrepid (neoVI, ValueCAN)", "HSCAN", "neovi_CY1234_HSCAN"),
+            ("IXXAT", 0, "ixxat_HW441489_0"),
+            ("IXXAT", 0, "ixxat_HW441490_0"),
+            ("SYS TEC", 1, "systec_3_1"),
+        ]
+        assert [b.get("unique_hardware_id") for b in buses[1:3]] == ["HW441489", "HW441490"]
+
+    def test_a_missing_driver_library_skips_detection(self, monkeypatch):
+        from zelos_can.bus.driver_library import DriverLibraryError
+
+        monkeypatch.setattr(actions.sys, "platform", "win32")
+        missing = DriverLibraryError("absent")
+        with (
+            patch("zelos_can.bus.driver_library.check_driver_library", side_effect=missing),
+            patch("can.detect_available_configs", return_value=[]) as detect,
+        ):
+            actions._vendor_adapters()
+
+        assert [c.kwargs["interfaces"] for c in detect.call_args_list] == [
+            ["pcan"],
+            ["kvaser"],
+            ["vector"],
+        ]
+
     def test_a_pcan_channel_without_a_device_name_is_named_by_the_driver(self, monkeypatch):
         """python-can's macOS detection returns no device name; the driver still knows it."""
         monkeypatch.setattr(actions.sys, "platform", "darwin")
