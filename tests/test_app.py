@@ -311,6 +311,13 @@ def test_create_codecs_names_gvret_buses_after_their_port_and_device_bus():
     assert [name for _, name in pairs] == ["ttyACM0_bus0", "ttyACM0_bus1"]
 
 
+def test_create_codecs_names_a_bus_after_a_numbered_channel():
+    config = {"buses": [{"interface": "IXXAT", "channel": 0, "unique_hardware_id": "HW441489"}]}
+    with patch("zelos_sdk.TraceSource"):
+        pairs = _create_codecs(config, TEST_DBC, resolve_advanced({}))
+    assert [name for _, name in pairs] == ["0"]
+
+
 def test_advanced_j1939_and_canopen_reach_each_bus_and_a_bus_value_wins():
     config = {"buses": [_vbus("vcan0"), {**_vbus("vcan1"), "j1939": False, "canopen": False}]}
     advanced = resolve_advanced({"advanced": {"j1939": True, "canopen": True}})

@@ -176,7 +176,7 @@ def _create_codecs(
                 # One port carries several buses: name each after its port's last part and bus.
                 port = str(channel).rstrip("/").rpartition("/")[2]
                 channel = f"{port}_bus{prepared_config.get('device_bus') or 0}"
-            bus_name = zelos_sdk.sanitize_name(channel, kind="source")
+            bus_name = zelos_sdk.sanitize_name(str(channel), kind="source")
 
         if bus_name in seen_names:
             logger.error(

@@ -968,9 +968,24 @@ def _local_can_interfaces() -> list[dict[str, str]]:
 
 
 #: Vendor backends that list their own adapters, named as the Interface enum names them.
-#: Linux is left out: there the kernel presents PCAN and Kvaser adapters as SocketCAN,
-#: and Vector's driver library is Windows only.
-_VENDOR_INTERFACES = ("pcan", "kvaser", "vector")
+#: Linux is left out: there the kernel presents most adapters as SocketCAN, and the other
+#: drivers are Windows only.
+_VENDOR_INTERFACES = ("pcan", "kvaser", "vector", "neovi", "ixxat", "etas", "nixnet", "systec")
+
+#: Backends asked for their adapters only once their driver library loads: absent, the
+#: usual case, python-can would log its failure to load it.
+_LIBRARY_FIRST = ("neovi", "ixxat", "etas", "nixnet", "systec")
+
+#: What tells apart two devices that number their channels alike, by interface.
+_DEVICE_ID = {
+    "vector": "serial",
+    "neovi": "serial",
+    "ixxat": "unique_hardware_id",
+    "systec": "device_number",
+}
+
+#: Interfaces whose Channel is a number on the form.
+_NUMBERED_CHANNELS = ("ixxat", "systec")
 
 #: USB IDs of serial adapters that speak slcan: the CANable 2.0 and CANable (canable.io)
 #: slcan firmwares and the LAWICEL CANUSB.
@@ -978,7 +993,7 @@ _SLCAN_USB_IDS = frozenset({(0x16D0, 0x117E), (0xAD50, 0x60C4), (0x0403, 0xFFA8)
 
 #: python-can's loggers that warn when a vendor library is absent, which is the usual case.
 #: Only these: in a live extension the running bus logs through its own logger meanwhile.
-_MISSING_LIBRARY_LOGGERS = ("can.kvaser", "can.interfaces.vector.canlib")
+_MISSING_LIBRARY_LOGGERS = ("can.kvaser", "can.interfaces.vector.canlib", "can.systec")
 
 #: What a found adapter's bus starts at. The bus's real bitrate cannot be read off the adapter.
 _ADAPTER_BITRATE = 500_000
@@ -987,11 +1002,12 @@ _ADAPTER_BITRATE = 500_000
 _PCBUSB_SUPPORTED = {"PCAN-USB", "PCAN-USB FD"}
 
 
-def _vendor_adapters() -> list[dict[str, str]]:
-    """PCAN, Kvaser and Vector channels whose driver library is installed and finds them."""
+def _vendor_adapters() -> list[dict[str, Any]]:
+    """Vendor adapter channels whose driver library is installed and finds them."""
     if sys.platform == "linux":
         return []
     import can  # deferred: the Linux path and the demo never need it
+    from zelos_can.bus.driver_library import DriverLibraryError, check_driver_library
 
     quiet = [logging.getLogger(name) for name in _MISSING_LIBRARY_LOGGERS]
     levels = [quiet_logger.level for quiet_logger in quiet]
@@ -1001,25 +1017,39 @@ def _vendor_adapters() -> list[dict[str, str]]:
     try:
         for interface in _VENDOR_INTERFACES:
             try:
+                if interface in _LIBRARY_FIRST:
+                    check_driver_library(interface)
                 configs = can.detect_available_configs(interfaces=[interface])
+                # A Vector channel is its device's serial plus the channel on it (hw_channel):
+                # the global index python-can also reports shifts as devices come and go.
+                found += [_found_adapter(interface, config) for config in configs]
+            except DriverLibraryError:
+                continue
             except Exception:  # a broken vendor driver hides its adapters, not the others
                 logger.debug("Adapter detection failed for %s", interface, exc_info=True)
                 continue
-            # A Vector channel is its device's serial plus the channel on it (hw_channel):
-            # the global index python-can also reports shifts as devices come and go.
-            found += [
-                {
-                    "interface": interface,
-                    "channel": str(config["channel"]),
-                    "name": _adapter_name(interface, config),
-                    **({"serial": config["serial"]} if interface == "vector" else {}),
-                }
-                for config in configs
-            ]
     finally:
         for quiet_logger, level in zip(quiet, levels, strict=True):
             quiet_logger.setLevel(level)
     return found
+
+
+def _found_adapter(interface: str, config: dict[str, Any]) -> dict[str, Any]:
+    """A detected channel as a bus needs it. python-can lists an Intrepid device without
+    its networks: its bus takes the form's default, HSCAN."""
+    found = {
+        "interface": interface,
+        "channel": _channel(interface, config.get("channel", "HSCAN")),
+        "name": _adapter_name(interface, config),
+    }
+    if (device := _device_id(interface, config)) is not None:
+        found[_DEVICE_ID[interface]] = device
+    return found
+
+
+def _channel(interface: str, channel: Any) -> int | str:
+    """A channel as the form types it."""
+    return int(channel) if interface in _NUMBERED_CHANNELS else str(channel)
 
 
 def _adapter_name(interface: str, config: dict[str, Any]) -> str:
@@ -1032,14 +1062,20 @@ def _adapter_name(interface: str, config: dict[str, Any]) -> str:
     return str(name or interface)
 
 
-def _serial(value: Any) -> int | None:
-    """A bus's Vector device serial; 0 is a real one (the virtual device's, on some drivers)."""
-    return value if isinstance(value, int) and not isinstance(value, bool) else None
+def _device_id(interface: str, bus: dict[str, Any]) -> int | str | None:
+    """A bus's device, by its interface's `_DEVICE_ID` field, interface named or labelled.
+    0 is a real Vector serial (the virtual device's, on some drivers)."""
+    value = bus.get(_DEVICE_ID.get(INTERFACES.get(interface, interface), ""))
+    return (
+        value
+        if isinstance(value, int | str) and not isinstance(value, bool) and value != ""
+        else None
+    )
 
 
-def _device_key(interface: str, bus: dict[str, Any]) -> tuple[str, str, int | None]:
-    """Which device channel a bus or found adapter is: interface, channel and Vector serial."""
-    return (interface, str(bus["channel"]), _serial(bus.get("serial")))
+def _device_key(interface: str, bus: dict[str, Any]) -> tuple[str, str, int | str | None]:
+    """Which device channel a bus or found adapter is: interface, channel and device."""
+    return (interface, str(bus["channel"]), _device_id(interface, bus))
 
 
 def _pcan_hardware_name(channel: str) -> str | None:
@@ -1063,7 +1099,7 @@ def _pcan_hardware_name(channel: str) -> str | None:
 _LABELS = {name: label for label, name in INTERFACES.items()}
 
 
-def _running_adapter_bitrates() -> dict[tuple[str, str, int | None], int]:
+def _running_adapter_bitrates() -> dict[tuple[str, str, int | str | None], int]:
     """The adapter buses this extension is running, by `_device_key`, with their bitrate.
 
     Empty in a standalone run, where the extension is stopped and holds no channel.
@@ -1142,7 +1178,7 @@ def list_j2534_devices() -> dict[str, Any]:
     return {"status": "success", "choices": j2534.adapter_choices()}
 
 
-def _form_key(bus: Any) -> tuple[str, str, int | None] | None:
+def _form_key(bus: Any) -> tuple[str, str, int | str | None] | None:
     """A form bus's `_device_key` by interface label, or None when it names no device to match."""
     if not isinstance(bus, dict) or not isinstance(bus.get("interface"), str):
         return None
@@ -1156,10 +1192,10 @@ def _form_key(bus: Any) -> tuple[str, str, int | None] | None:
     return _device_key(bus["interface"], {**bus, "channel": channel})
 
 
-def _form_buses(config: Any) -> dict[tuple[str, str, int | None], dict[str, Any]]:
+def _form_buses(config: Any) -> dict[tuple[str, str, int | str | None], dict[str, Any]]:
     """The form's buses by device; anything malformed is ignored. The first of a device wins."""
     buses = config.get("buses") if isinstance(config, dict) else None
-    found: dict[tuple[str, str, int | None], dict[str, Any]] = {}
+    found: dict[tuple[str, str, int | str | None], dict[str, Any]] = {}
     for bus in buses if isinstance(buses, list) else []:
         key = _form_key(bus)
         if key is not None:
@@ -1169,7 +1205,7 @@ def _form_buses(config: Any) -> dict[tuple[str, str, int | None], dict[str, Any]
 
 def _apply_form(
     buses: list[dict[str, Any]],
-    form: dict[tuple[str, str, int | None], dict[str, Any]],
+    form: dict[tuple[str, str, int | str | None], dict[str, Any]],
     held: dict[int, list[str]],
 ) -> list[dict[str, Any]]:
     """Each detected bus the form already has, as the form has it.
@@ -1195,8 +1231,8 @@ def _apply_form(
 @action(
     "Auto-configure",
     "One bus per CAN adapter on the machine running the agent: SocketCAN "
-    "interfaces on Linux, PCAN adapters on macOS and Windows, Kvaser and Vector "
-    "adapters on Windows, slcan adapters on any OS, and "
+    "interfaces on Linux, PCAN and Intrepid adapters on macOS and Windows, Kvaser, "
+    "Vector, IXXAT, ETAS, NI-XNET and SYS TEC adapters on Windows, slcan adapters on any OS, and "
     "gs_usb adapters the kernel does not hold when the gs_usb extra is installed. "
     "A demo bus where there is none. A bus the form already has for a found "
     "adapter keeps its settings. For the config form's Auto-configure button. "
@@ -1238,18 +1274,18 @@ def auto_config(config: dict[str, Any] | None = None) -> dict[str, Any]:
     adapters += [
         {
             "interface": interface,
-            "channel": channel,
+            "channel": _channel(interface, channel),
             "name": _adapter_name(interface, {"channel": channel}),
-            **({"serial": serial} if serial is not None else {}),
+            **({_DEVICE_ID[interface]: device} if device is not None else {}),
         }
-        for interface, channel, serial in running
-        if (interface, channel, serial) not in detected
+        for interface, channel, device in running
+        if (interface, channel, device) not in detected
     ]
     if not interfaces and not adapters:
         message = (
             "No CAN adapter found on this machine, so a demo bus was added. Plug in "
-            "the adapter and install its driver, or set its interface by hand: "
-            "PCAN, Kvaser, Vector, RP1210 or slcan, or SocketCAN over SSH for a remote device."
+            "the adapter and install its driver, or set its interface by hand, such as "
+            "RP1210 or J2534, or SocketCAN over SSH for a remote device."
         )
         return {
             "status": "success",
@@ -1275,6 +1311,7 @@ def auto_config(config: dict[str, Any] | None = None) -> dict[str, Any]:
             "bitrate": running.get(_device_key(adapter["interface"], adapter), _ADAPTER_BITRATE),
             "database_files": [],
             **_vector_bus_fields(adapter, repeated),
+            **_device_bus_fields(adapter),
         }
         for adapter in adapters
     ]
@@ -1325,12 +1362,26 @@ def _vector_bus_fields(adapter: dict[str, Any], repeated: Counter[str]) -> dict[
     return {"name": name, **({"serial": serial} if serial is not None else {})}
 
 
+def _device_bus_fields(adapter: dict[str, Any]) -> dict[str, Any]:
+    """An Intrepid, IXXAT or SYS TEC channel's device, and a bus name that tells two
+    devices' channels apart: `ixxat_HW441489_0`. Nothing for another adapter."""
+    interface = adapter["interface"]
+    if interface not in _DEVICE_ID or interface == "vector":
+        return {}
+    device = adapter.get(_DEVICE_ID[interface])
+    if device is None:
+        return {}
+    name = zelos_sdk.sanitize_name(f"{interface}_{device}_{adapter['channel']}", kind="source")
+    return {"name": name, _DEVICE_ID[interface]: device}
+
+
 def _where(adapter: dict[str, Any]) -> str:
     """Where a found adapter is, for the message."""
     if adapter["interface"] == gs_usb.INTERFACE:
         return f"gs_usb index {adapter['channel']}"
-    if adapter["interface"] == "vector" and adapter.get("serial") is not None:
-        return f"serial {adapter['serial']} channel {adapter['channel']}"
+    field = _DEVICE_ID.get(adapter["interface"])
+    if field and adapter.get(field) is not None:
+        return f"{field.replace('_', ' ')} {adapter[field]} channel {adapter['channel']}"
     return str(adapter["channel"])
 
 
