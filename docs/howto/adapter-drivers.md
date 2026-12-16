@@ -14,7 +14,7 @@ by hand.
 | Intrepid (neoVI, ValueCAN) | the `neovi` extra; on Windows, Intrepid's drivers | Windows, macOS, Linux | yes |
 | IXXAT | HMS's IXXAT VCI driver | Windows | yes |
 | ETAS | ETAS's driver package with BOA | Windows | yes |
-| NI-XNET | NI-XNET and the `nixnet` extra | Windows | yes |
+| NI-XNET | NI-XNET and the `nixnet` extra | Windows, NI Linux Real-Time | yes |
 | SYS TEC | SYS TEC's USB-CANmodul driver | Windows | no |
 
 On Linux, use the [SocketCAN](socketcan.md) interface for IXXAT, ETAS and SYS TEC adapters:
