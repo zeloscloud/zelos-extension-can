@@ -9,14 +9,16 @@ driver. Install the vendor's driver on the machine running the agent.
 1. Install the device vendor's J2534 driver, as Administrator.
 2. Plug in the device.
 
-The driver registers itself under `HKEY_LOCAL_MACHINE\SOFTWARE\PassThruSupport.04.04`: a
-64-bit driver in the registry's 64-bit view, a 32-bit one under `WOW6432Node`.
+The driver registers itself under `HKEY_LOCAL_MACHINE\SOFTWARE\PassThruSupport.04.04`, or
+`PassThruSupport.05.00` for the newer J2534 API: a 64-bit driver in the registry's 64-bit
+view, a 32-bit one under `WOW6432Node`. Both APIs work.
 
 ## Use it
 
 1. Open the extension's config form and add a bus with **Interface** `J2534`.
 2. Press **Choose** beside **Device**. It lists every installed J2534 driver that offers
-   CAN, beside its vendor and the builds installed (64-bit, 32-bit).
+   CAN, beside its vendor and the builds installed (`04.04 64-bit`, `05.00 32-bit`, ...).
+   Where a device has both, the bus loads this computer's build, and of those the 04.04 one.
 3. Set **Bitrate** to match your bus.
 4. Give the bus a **Name**, save and start.
 
