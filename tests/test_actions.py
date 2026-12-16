@@ -462,11 +462,13 @@ class TestConfigFormHooks:
 
         entries = [
             (
+                "04.04",
                 64,
                 "Vend CAN",
                 {"Vendor": "Vend", "Name": "Pass-thru", "FunctionLibrary": "j64.dll", "CAN": 1},
             ),
             (
+                "04.04",
                 32,
                 "Vend CAN",
                 {"Vendor": "Vend", "Name": "Pass-thru", "FunctionLibrary": "j32.dll", "CAN": 1},
@@ -476,7 +478,9 @@ class TestConfigFormHooks:
         monkeypatch.setattr(j2534, "installed_drivers", lambda entries=None: drivers)
         assert actions.list_j2534_devices() == {
             "status": "success",
-            "choices": [{"value": "Vend CAN", "detail": "Vend: Pass-thru (64-bit, 32-bit)"}],
+            "choices": [
+                {"value": "Vend CAN", "detail": "Vend: Pass-thru (04.04 64-bit, 04.04 32-bit)"}
+            ],
         }
 
     def test_list_interfaces_is_empty_where_there_is_no_socketcan(self, monkeypatch, tmp_path):
@@ -943,6 +947,8 @@ class TestAdapterDetection:
             ],
             "neovi": [{"interface": "neovi", "serial": "CY1234"}],
             "systec": [{"interface": "systec", "channel": 1, "device_number": 3}],
+            "etas": [{"interface": "etas", "channel": "ETAS://ETH/ES910:abcd/CAN:1"}],
+            "nixnet": [{"interface": "nixnet", "channel": "CAN1", "supports_fd": True}],
         }
         monkeypatch.setattr(actions.sys, "platform", "win32")
         monkeypatch.setattr(actions, "_SYS_CLASS_NET", tmp_path / "empty")
@@ -956,13 +962,19 @@ class TestAdapterDetection:
         ):
             buses = actions.auto_config()["config"]["buses"]
 
-        assert [(b["interface"], b["channel"], b["name"]) for b in buses] == [
+        assert [(b["interface"], b["channel"], b.get("name")) for b in buses] == [
             ("Intrepid (neoVI, ValueCAN)", "HSCAN", "neovi_CY1234_HSCAN"),
             ("IXXAT", 0, "ixxat_HW441489_0"),
             ("IXXAT", 0, "ixxat_HW441490_0"),
+            ("ETAS", "ETAS://ETH/ES910:abcd/CAN:1", None),
+            ("NI-XNET", "CAN1", None),
             ("SYS TEC", 1, "systec_3_1"),
         ]
         assert [b.get("unique_hardware_id") for b in buses[1:3]] == ["HW441489", "HW441490"]
+        # What the button writes must pass the schema the form saves against.
+        jsonschema = pytest.importorskip("jsonschema")
+        schema = json.loads((Path(__file__).parents[1] / "config.schema.json").read_text())
+        jsonschema.Draft7Validator(schema).validate({"buses": buses})
 
     def test_a_missing_driver_library_skips_detection(self, monkeypatch):
         from zelos_can.bus.driver_library import DriverLibraryError

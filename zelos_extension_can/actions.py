@@ -1238,8 +1238,9 @@ def _apply_form(
     "adapter keeps its settings. For the config form's Auto-configure button. "
     "Review it, then save and start.",
     standalone=True,
-    # Detection enumerates adapters and opens none (a gs_usb product string read
-    # aside); the config it returns is a proposal the form applies only when saved.
+    # Detection enumerates adapters and sends nothing: python-can's IXXAT detection
+    # opens each channel in shared mode to count them, and gs_usb's reads a product
+    # string. The config it returns is a proposal the form applies only when saved.
     read_only=True,
     hidden=True,
 )
