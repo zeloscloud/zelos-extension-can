@@ -976,6 +976,53 @@ class TestAdapterDetection:
         schema = json.loads((Path(__file__).parents[1] / "config.schema.json").read_text())
         jsonschema.Draft7Validator(schema).validate({"buses": buses})
 
+    def test_form_buses_that_name_no_device_or_another_intrepid_network_keep_their_settings(
+        self, monkeypatch, tmp_path
+    ):
+        """An empty device field takes the first device found; an Intrepid device is found
+        once, so every network the form opens on it stays."""
+        found = {
+            "ixxat": [
+                {"interface": "ixxat", "channel": 0, "unique_hardware_id": "HW441489"},
+                {"interface": "ixxat", "channel": 0, "unique_hardware_id": "HW441490"},
+            ],
+            "neovi": [{"interface": "neovi", "serial": "CY1234"}],
+        }
+        form = [
+            {
+                "name": "veh",
+                "interface": "IXXAT",
+                "channel": 0,
+                "bitrate": 250000,
+                "database_files": ["v.dbc"],
+            },
+            {
+                "name": "body",
+                "interface": "Intrepid (neoVI, ValueCAN)",
+                "channel": "HSCAN2",
+                "serial": "CY1234",
+            },
+            {"name": "pt", "interface": "Intrepid (neoVI, ValueCAN)", "channel": "HSCAN"},
+        ]
+        monkeypatch.setattr(actions.sys, "platform", "win32")
+        monkeypatch.setattr(actions, "_SYS_CLASS_NET", tmp_path / "empty")
+        monkeypatch.setattr(actions, "_slcan_adapters", list)
+        with (
+            patch("zelos_can.bus.driver_library.check_driver_library"),
+            patch(
+                "can.detect_available_configs",
+                side_effect=lambda interfaces: found.get(interfaces[0], []),
+            ),
+        ):
+            buses = actions.auto_config({"buses": form})["config"]["buses"]
+
+        assert [b.get("name") for b in buses] == ["body", "pt", "veh", "ixxat_HW441490_0"]
+        assert buses[2] == form[0]  # 250 kbit/s and its DBC, not a new 500 kbit/s bus
+        # A running bus that names no device is on the first device found: not added again.
+        assert actions._on_adapter(("ixxat", "0", "HW441489"), ("ixxat", "0", None))
+        assert not actions._on_adapter(("neovi", "HSCAN", "CY1234"), ("neovi", "HSCAN2", "CY1234"))
+        assert not actions._on_adapter(("vector", "0", 1234), ("vector", "0", None))  # unchanged
+
     def test_a_missing_driver_library_skips_detection(self, monkeypatch):
         from zelos_can.bus.driver_library import DriverLibraryError
 

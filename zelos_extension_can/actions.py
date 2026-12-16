@@ -987,6 +987,9 @@ _DEVICE_ID = {
 #: Interfaces whose Channel is a number on the form.
 _NUMBERED_CHANNELS = ("ixxat", "systec")
 
+#: Interfaces whose device field may be left empty, for the first device found.
+_FIRST_DEVICE = ("neovi", "ixxat", "systec")
+
 #: USB IDs of serial adapters that speak slcan: the CANable 2.0 and CANable (canable.io)
 #: slcan firmwares and the LAWICEL CANUSB.
 _SLCAN_USB_IDS = frozenset({(0x16D0, 0x117E), (0xAD50, 0x60C4), (0x0403, 0xFFA8)})
@@ -1076,6 +1079,23 @@ def _device_id(interface: str, bus: dict[str, Any]) -> int | str | None:
 def _device_key(interface: str, bus: dict[str, Any]) -> tuple[str, str, int | str | None]:
     """Which device channel a bus or found adapter is: interface, channel and device."""
     return (interface, str(bus["channel"]), _device_id(interface, bus))
+
+
+def _on_adapter(
+    adapter: tuple[str, str, int | str | None],
+    bus: tuple[str, str, int | str | None],
+    *,
+    any_network: bool = False,
+) -> bool:
+    """Whether a bus, by `_device_key`, is on a found adapter channel. A bus naming no
+    device takes the first one found. `any_network`: python-can lists an Intrepid device
+    once, so every network a form bus opens on it is on it."""
+    if adapter == bus:
+        return True
+    interface = INTERFACES.get(adapter[0], adapter[0])
+    if interface not in _FIRST_DEVICE or adapter[0] != bus[0] or bus[2] not in (None, adapter[2]):
+        return False
+    return adapter[1] == bus[1] or (any_network and interface == "neovi")
 
 
 def _pcan_hardware_name(channel: str) -> str | None:
@@ -1219,12 +1239,21 @@ def _apply_form(
         for index, netdevs in held.items()
         if len(netdevs) == 1 and (gs_label, str(index), None) in form
     }
-    out = []
+    out, taken = [], set()
     for bus in buses:
         if bus["interface"] == "SocketCAN" and bus["channel"] in swap:
             out.append(dict(swap[bus["channel"]]))
-        else:
-            out.append(dict(form.get(_device_key(bus["interface"], bus), bus)))
+            continue
+        key = _device_key(bus["interface"], bus)
+        if key in taken:
+            continue  # an Intrepid network its device's form buses already brought
+        on = [k for k in form if k not in taken and _on_adapter(key, k, any_network=True)]
+        # The exact match alone, else the first device-less one; an Intrepid device
+        # takes all its networks.
+        if INTERFACES.get(key[0], key[0]) != "neovi":
+            on = [key] if key in on else on[:1]
+        out += [dict(form[k]) for k in on] or [dict(bus)]
+        taken.update(on)
     return out
 
 
@@ -1280,7 +1309,7 @@ def auto_config(config: dict[str, Any] | None = None) -> dict[str, Any]:
             **({_DEVICE_ID[interface]: device} if device is not None else {}),
         }
         for interface, channel, device in running
-        if (interface, channel, device) not in detected
+        if not any(_on_adapter(found, (interface, channel, device)) for found in detected)
     ]
     if not interfaces and not adapters:
         message = (
@@ -1309,7 +1338,14 @@ def auto_config(config: dict[str, Any] | None = None) -> dict[str, Any]:
         {
             "interface": _LABELS[adapter["interface"]],
             "channel": adapter["channel"],
-            "bitrate": running.get(_device_key(adapter["interface"], adapter), _ADAPTER_BITRATE),
+            "bitrate": next(
+                (
+                    rate
+                    for key, rate in running.items()
+                    if _on_adapter(_device_key(adapter["interface"], adapter), key)
+                ),
+                _ADAPTER_BITRATE,
+            ),
             "database_files": [],
             **_vector_bus_fields(adapter, repeated),
             **_device_bus_fields(adapter),
@@ -1324,7 +1360,11 @@ def auto_config(config: dict[str, Any] | None = None) -> dict[str, Any]:
         found = ", ".join(f"{a['name']} on {_where(a)}" for a in adapters)
         rate = f"{_ADAPTER_BITRATE // 1000} kbit/s"
         kept = []
-        if {_device_key(_LABELS[a["interface"]], a) for a in adapters} & form.keys():
+        if any(
+            _on_adapter(_device_key(_LABELS[a["interface"]], a), key, any_network=True)
+            for a in adapters
+            for key in form
+        ):
             kept.append("buses already in the form keep their settings")
         if running:
             kept.append("running buses keep their bitrate")
