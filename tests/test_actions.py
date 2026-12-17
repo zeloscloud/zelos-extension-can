@@ -19,6 +19,7 @@ from unittest.mock import patch
 
 import pytest
 import zelos_sdk
+from zelos_can.bus import driver_library
 from zelos_can.codec import CanCodec
 from zelos_sdk.extensions.actions import get_standalone_actions
 
@@ -1136,7 +1137,11 @@ class TestAdapterDetection:
             logging.getLogger("can.pcan").warning("Bus error on the running bus")
             return []
 
+        def no_library(interface):  # pcan, kvaser and vector only, whatever extras are installed
+            raise driver_library.DriverLibraryError(interface)
+
         monkeypatch.setattr(actions.sys, "platform", "win32")
+        monkeypatch.setattr(driver_library, "check_driver_library", no_library)
         levels = {n: logging.getLogger(n).level for n in actions._MISSING_LIBRARY_LOGGERS}
         with (
             caplog.at_level(logging.WARNING),
