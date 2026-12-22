@@ -290,84 +290,6 @@ class TestCsvHeader:
         assert Path(result["output_file"]).is_file()
 
 
-class TestOpenInApp:
-    """`_open_in_app`'s opener contract.
-
-    Both Popen kwargs asserted here are load-bearing, not cosmetic. A standalone
-    action runs in a setsid one-shot whose *process group* the supervisor kills
-    on abnormal exit, and whose stdout/stderr it drains to EOF before considering
-    the run finished. A child in that group dies with it; a child inheriting
-    those pipes holds them open past the action's return, stalling the run and
-    then tripping the terminate path.
-    """
-
-    def test_posix_spawn_is_detached_with_no_inherited_pipes(self, tmp_path):
-        # Runs the darwin/linux branch — the win32 branch is covered below.
-        import subprocess
-
-        target = tmp_path / "out.trz"
-        with patch.object(actions.sys, "platform", "linux"), patch("subprocess.Popen") as popen:
-            actions._open_in_app(target)
-
-        assert popen.call_count == 1
-        args, kwargs = popen.call_args
-        assert kwargs["start_new_session"] is True, "opener must escape the killed process group"
-        for stream in ("stdin", "stdout", "stderr"):
-            assert kwargs[stream] is subprocess.DEVNULL, f"{stream} must not hold the run's pipes"
-        # execve'd argv, no shell: `open`/`xdg-open` get the path as one argument.
-        assert isinstance(args[0], list)
-        assert str(target) in args[0]
-
-    def test_windows_hands_the_path_to_shell_execute_not_cmd(self, tmp_path):
-        # `cmd /c start` re-parses its command line and list2cmdline quotes only
-        # for whitespace, so this space-free path would select a command there.
-        target = tmp_path / "out&calc.exe.trz"
-        with (
-            patch.object(actions.sys, "platform", "win32"),
-            patch.object(actions.os, "startfile", create=True) as startfile,
-            patch("subprocess.Popen") as popen,
-        ):
-            actions._open_in_app(target)
-
-        startfile.assert_called_once_with(target)
-        popen.assert_not_called()
-
-    def test_open_failure_does_not_fail_a_finished_conversion(self, tmp_path):
-        src = tmp_path / "capture.log"
-        src.write_text("(0.0) can0 100#0011223344556677\n")
-        dest = tmp_path / "capture.trz"
-
-        class _Stats:
-            def to_dict(self):
-                return {}
-
-        def _write_trace(_input, _database, output, **_kwargs):
-            # The action publishes the file the converter wrote, so the stub has
-            # to write one.
-            output.write_text("trace")
-            return _Stats()
-
-        # `convert` imports convert_can_trace inside the function body, so it
-        # must be patched where it is defined, not on the actions module.
-        with (
-            patch("zelos_can.converter.convert_can_trace", _write_trace),
-            patch.object(actions, "_open_in_app", side_effect=OSError("no opener")),
-        ):
-            result = actions.convert(
-                input_file=str(src),
-                database_files=[str(DBC_PATH)],
-                output_file=str(dest),
-                open_on_complete=True,
-            )
-
-        # The trace exists by this point. A failed open reported as a failed
-        # conversion would send the caller to re-run work that already finished.
-        assert result["status"] == "success"
-        assert result["opened"] is False
-        assert "no opener" in result["open_error"]
-        assert dest.read_text() == "trace"  # staged output landed at the destination
-
-
 def _sys_class_net(root: Path) -> Path:
     """A /sys/class/net tree: can0 (up) and can1 (down) on gs_usb, a vcan0, an eth0."""
     net = root / "net"
@@ -822,6 +744,7 @@ def test_every_action_declares_its_flags():
         "list_rp1210_adapters": (True, True),
         "list_j2534_devices": (True, True),
         "auto_config": (True, True),
+        "convert_defaults": (True, True),
         "convert": (False, False),
     }
 

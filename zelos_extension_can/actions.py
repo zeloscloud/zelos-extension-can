@@ -23,8 +23,6 @@ from __future__ import annotations
 import functools
 import inspect
 import logging
-import os
-import subprocess
 import sys
 from collections import Counter
 from pathlib import Path
@@ -1451,44 +1449,17 @@ def _configured_databases() -> tuple[list[str], str | None]:
     return [], None
 
 
-def _open_in_app(path: Path) -> None:
-    """Hand a finished .trz to the desktop app via the OS file association.
-
-    There is no agent RPC for "open this trace", so the route is the platform
-    opener plus the app's own `.trz` association.
-
-    On Windows that is `os.startfile` (ShellExecuteW): the path is one argument
-    to one API call with no shell in the way. `cmd /c start` would re-parse the
-    command line, and `list2cmdline` quotes only for whitespace and quotes — so
-    a space-free caller-supplied path containing `&` or `%VAR%` would select a
-    command. ShellExecuteW also does not give us a child process, so the two
-    POSIX details below do not apply to it.
-
-    On POSIX two details are load-bearing when this runs at rest:
-
-    - **Own session.** A standalone action runs in a `setsid`-detached one-shot
-      whose *process group* the supervisor kills on any abnormal exit. A child
-      in that group would be killed with it, so the opener gets its own session.
-    - **Detached stdio.** The supervisor drains the run's stdout/stderr pipes and
-      waits for them to close. A child inheriting them holds them open after the
-      action returns, which stalls the run and then trips the "pipes open but the
-      child is gone" terminate path. Redirect to devnull so the run ends cleanly.
-
-    Raises whatever the opener raises; the caller decides that a conversion which
-    produced a file is not a failure just because the GUI did not come up.
-    """
-    if sys.platform == "win32":
-        os.startfile(path)  # ShellExecuteW: one path argument, no shell to re-parse it
-        return
-
-    argv = ["open", str(path)] if sys.platform == "darwin" else ["xdg-open", str(path)]
-    subprocess.Popen(
-        argv,
-        stdin=subprocess.DEVNULL,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-        start_new_session=True,
-    )
+@action(
+    "Convert CAN Log Defaults",
+    "The convert form's starting values: the first configured bus's databases and cluster.",
+    standalone=True,
+    read_only=True,
+    hidden=True,
+)
+@action.text("input_file", title="Input File", required=False, default="")
+def convert_defaults(input_file: str = "") -> dict[str, Any]:
+    databases, cluster = _configured_databases()
+    return {"database_files": databases, "cluster": cluster or ""}
 
 
 @action(
@@ -1563,14 +1534,6 @@ def _open_in_app(path: Path) -> None:
     widget="toggle",
 )
 @action.boolean(
-    "open_on_complete",
-    title="Open trace when finished",
-    description="Open the converted .trz in the Zelos app once the conversion succeeds",
-    required=False,
-    default=False,
-    widget="toggle",
-)
-@action.boolean(
     "j1939",
     required=False,
     default=False,
@@ -1600,7 +1563,6 @@ def convert(
     output_file: str = "",
     force: bool = False,
     emit_all_schemas: bool = True,
-    open_on_complete: bool = False,
     j1939: bool = False,
     canopen: bool = False,
     cluster: str = "",
@@ -1642,29 +1604,14 @@ def convert(
         bus=bus.strip() or None,
     )
 
-    # The conversion succeeded, so a failure to open the trace is reported in-band, not raised.
-    opened = False
-    open_error: str | None = None
-    if open_on_complete:
-        try:
-            _open_in_app(destination)
-            opened = True
-        except Exception as e:  # noqa: BLE001 — any spawn failure is non-fatal here
-            open_error = str(e)
-            logger.warning("Converted %s but could not open it: %s", destination, e)
-
-    result = {
+    return {
         "status": "success",
         "input_file": str(source),
         "database_file": str(database_paths[0]) if database_paths else None,
         "database_files": [str(p) for p in database_paths],
         "output_file": str(destination),
-        "opened": opened,
         **stats.to_dict(),
     }
-    if open_error is not None:
-        result["open_error"] = open_error
-    return result
 
 
 # ─── Registration helper ────────────────────────────────────────────────────
